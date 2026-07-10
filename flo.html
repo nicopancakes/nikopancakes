@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FloRacing — Live Trackside</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt:#0b0b0d;
+    --asphalt-2:#141416;
+    --steel:#3a3d42;
+    --flag-red:#e10600;
+    --signal-amber:#ffb400;
+    --chalk:#f2f1ec;
+  }
+  html,body{ background:var(--asphalt); }
+  .font-display{ font-family:'Oswald', sans-serif; letter-spacing:0.02em; }
+  .font-body{ font-family:'Inter', sans-serif; }
+  .font-mono{ font-family:'JetBrains Mono', monospace; }
+
+  /* ---- Loader ---- */
+  #loader{
+    transition: transform 1.15s cubic-bezier(.7,0,.15,1);
+  }
+  #loader.go{
+    transform: translateX(-100%);
+  }
+  .rev-tick{
+    stroke: rgba(242,241,236,0.25);
+    stroke-width: 2;
+  }
+  .rev-tick.hot{
+    stroke: var(--flag-red);
+  }
+  #rev-progress{
+    stroke-dasharray: 326; /* 2*pi*r, r=51.9 */
+    stroke-dashoffset: 326;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset 8s linear;
+  }
+  #loader.filled #rev-progress{
+    stroke-dashoffset: 0;
+  }
+  .checker{
+    background-image:
+      linear-gradient(45deg, #f2f1ec 25%, transparent 25%, transparent 75%, #f2f1ec 75%),
+      linear-gradient(45deg, #f2f1ec 25%, transparent 25%, transparent 75%, #f2f1ec 75%);
+    background-color:#0b0b0d;
+    background-size: 12px 12px;
+    background-position: 0 0, 6px 6px;
+  }
+  .logo-mark{ letter-spacing: 0.03em; }
+  .logo-mark .accent{ color: var(--flag-red); }
+
+  @media (prefers-reduced-motion: reduce){
+    #loader{ transition: none !important; }
+    #rev-progress{ transition: none !important; }
+  }
+</style>
+</head>
+<body class="font-body bg-[var(--asphalt)] text-[var(--chalk)] overflow-x-hidden"> 
+
+  <!-- ============ MAIN PAGE (revealed underneath the loader) ============ -->
+  <main class="min-h-screen w-full flex flex-col lg:flex-row">
+
+    <!-- Video column -->
+    <section class="relative w-full lg:w-[62%] bg-black flex items-center justify-center aspect-video lg:aspect-auto lg:h-screen">
+      <video id="video" class="w-full h-full object-contain bg-black" controls playsinline autoplay muted></video>
+
+      <div class="absolute top-0 left-0 right-0 flex items-center justify-between px-5 py-4 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[var(--flag-red)] animate-pulse"></span>
+          <span class="font-mono text-xs tracking-widest text-[var(--chalk)]/80">LIVE FEED</span>
+        </div>
+        <span class="font-mono text-xs tracking-widest text-[var(--chalk)]/50">CAM 01</span>
+      </div>
+    </section>
+
+    <!-- Info column -->
+    <section class="w-full lg:w-[38%] bg-[var(--asphalt-2)] border-t-4 lg:border-t-0 lg:border-l-4 border-[var(--flag-red)] px-8 py-10 lg:px-12 lg:py-16 flex flex-col justify-center gap-8">
+
+      <div>
+        <p class="font-mono text-xs tracking-[0.3em] text-[var(--signal-amber)] mb-3">WARNING: The Video might be Muted, Press the video and click Unmute IF Muted.</p>
+        <h1 class="font-display font-semibold uppercase text-5xl lg:text-6xl leading-[0.95] logo-mark">
+          Flo<span class="accent">Racing</span>
+        </h1>
+      </div>
+
+      <p class="font-body text-[15px] leading-relaxed text-[var(--chalk)]/80 max-w-md">
+        FloRacing is a motorsports streaming service built for the fans who never miss a green flag.
+        It carries live coverage and full replays from dirt ovals, asphalt short tracks, road courses,
+        and everything in between the grassroots nights and the marquee events alike, all in one place.
+      </p>
+
+      <div class="grid grid-cols-3 gap-4 max-w-md pt-2">
+        <div class="border-t border-[var(--steel)] pt-3">
+          <p class="font-display text-sm uppercase tracking-wide">Dirt</p>
+          <p class="font-mono text-[11px] text-[var(--chalk)]/50 mt-1">Sprint · Late Model</p>
+        </div>
+        <div class="border-t border-[var(--steel)] pt-3">
+          <p class="font-display text-sm uppercase tracking-wide">Oval</p>
+          <p class="font-mono text-[11px] text-[var(--chalk)]/50 mt-1">Modifieds · Stocks</p>
+        </div>
+        <div class="border-t border-[var(--steel)] pt-3">
+          <p class="font-display text-sm uppercase tracking-wide">Road</p>
+          <p class="font-mono text-[11px] text-[var(--chalk)]/50 mt-1">Circuit Racing</p>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <span class="inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-[var(--chalk)]/40">
+          <span class="w-6 h-px bg-[var(--chalk)]/30"></span>
+          Made possible with IPTV.
+        </span>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ============ LOADER OVERLAY ============ -->
+  <div id="loader" class="fixed inset-0 z-50 bg-black flex items-center justify-center">
+
+    <!-- trailing checkered edge, moves with the slide -->
+    <div class="checker absolute top-0 right-0 h-full w-3"></div>
+
+    <div class="flex flex-col items-center gap-14">
+      <!-- logo -->
+      <div class="text-center">
+        <h2 class="font-display font-semibold uppercase text-4xl md:text-5xl logo-mark text-[var(--chalk)]">
+          Flo<span class="accent">Racing</span>
+        </h2>
+        <p class="font-mono text-[11px] tracking-[0.4em] text-[var(--chalk)]/40 mt-2">TRACKSIDE ACCESS</p>
+      </div>
+    </div>
+
+    <!-- rev-counter loading circle, bottom middle -->
+    <div class="absolute bottom-14 left-1/2 -translate-x-1/2">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="51.9" fill="none" stroke="rgba(242,241,236,0.08)" stroke-width="4"></circle>
+        <g id="ticks"></g>
+        <circle id="rev-progress" cx="60" cy="60" r="51.9" fill="none" stroke="var(--flag-red)" stroke-width="4" stroke-linecap="round"></circle>
+        <text x="60" y="65" text-anchor="middle" fill="#f2f1ec" font-family="JetBrains Mono, monospace" font-size="13" opacity="0.7">RPM</text>
+      </svg>
+    </div>
+  </div>
+
+<script>
+  // ---- build tachometer tick marks ----
+  const ticksGroup = document.getElementById('ticks');
+  const total = 24;
+  for (let i = 0; i < total; i++){
+    const angle = (i / total) * 360;
+    const rad = (angle - 90) * Math.PI / 180;
+    const r1 = 46, r2 = 51.9;
+    const x1 = 60 + r1 * Math.cos(rad);
+    const y1 = 60 + r1 * Math.sin(rad);
+    const x2 = 60 + r2 * Math.cos(rad);
+    const y2 = 60 + r2 * Math.sin(rad);
+    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+    line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+    line.setAttribute("class", "rev-tick" + (i % 6 === 0 ? " hot" : ""));
+    ticksGroup.appendChild(line);
+  }
+
+  // ---- HLS video setup ----
+  const streamUrl = "https://amg02278-amg02278c1-flosports-worldwide-7592.playouts.now.amagi.tv/playlist.m3u8";
+  const video = document.getElementById('video');
+
+  function startStream(){
+    if (Hls.isSupported()){
+      const hls = new Hls();
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(()=>{});
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = streamUrl;
+      video.addEventListener('loadedmetadata', () => video.play().catch(()=>{}));
+    }
+  }
+  startStream();
+
+  // ---- loading sequence: 8s fill, then slide away ----
+  const loader = document.getElementById('loader');
+
+  // kick off the ring fill on next frame so the CSS transition registers
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => loader.classList.add('filled'));
+  });
+
+  setTimeout(() => {
+    loader.classList.add('go');
+    loader.style.pointerEvents = 'none'; // let people interact with the page as it slides away
+  }, 8000);
+
+  loader.addEventListener('transitionend', (e) => {
+    if (e.propertyName === 'transform'){
+      loader.style.display = 'none';
+    }
+  });
+</script>
+
+</body>
+</html>
